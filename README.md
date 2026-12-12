@@ -43,6 +43,7 @@ python -m unittest discover -s tests -v
 ```
 
 The workflow tests cover product setup, purchases and supplier payments, sales and inventory deductions, expenses, reports, correction/audit behavior, and staff authorization.
+The deployment backup command is `flask --app run.py backup-db`; it creates a verified SQLite snapshot and keeps the newest seven by default. Set `BACKUP_DIR` to a private persistent directory to keep the snapshots separate from the application files.
 
 ## Production deployment
 
@@ -58,6 +59,50 @@ gunicorn --workers 2 --bind 127.0.0.1:8000 run:app
 Create the database directory first and make it writable only by the application account. Configure the reverse proxy to terminate TLS and forward requests to the local Gunicorn port. In the proxy, enable secure HTTP headers and set request-size/time limits appropriate for database backup uploads. Use a long random secret stored in a secrets manager or protected environment configuration; do not generate a new secret on each restart. `COOKIE_SECURE=1` requires HTTPS.
 
 For access from multiple devices, deploy the app on a server reachable over your private network or a protected domain, and use HTTPS. The default SQLite database is suited to a small single-shop deployment; ensure exactly one persistent database is shared by the app process, and do not place it on an unreliable network filesystem. For larger concurrent deployments, use PostgreSQL by setting `DATABASE_URL` to a PostgreSQL SQLAlchemy URL; SQLite-only backup/restore is enabled in the admin UI.
+
+### PythonAnywhere free-tier deployment (existing repository)
+
+The free tier's exact quotas and task availability can change; confirm them before relying on it for business-critical operation. This deployment keeps the app, SQLite database, and seven daily snapshots on the account's persistent home filesystem. It does **not** make an off-site backup.
+
+1. Create a PythonAnywhere account and a manual Flask web app using Python 3.10 or later. This uses the existing `IsmaewlLyxen/bm-shop-manager` repository; do not make it public. Authorize the host to read the private repository with a read-only GitHub deploy key—never paste a personal access token into a shell command or this repository.
+2. In a PythonAnywhere Bash console, clone that repository into `/home/<username>/bm-shop-manager`, create a virtual environment with an available supported Python (for example `mkvirtualenv --python=/usr/bin/python3.10 bm-shop-manager`), and install dependencies:
+
+   ```sh
+   cd /home/<username>/bm-shop-manager
+   workon bm-shop-manager
+   pip install -r requirements.txt
+   ```
+
+   Keep the account's default persistent home storage; do not place the database under `/tmp`.
+3. Select that virtual environment in the web app settings. In the web app's WSGI file, set the project path and environment before importing the existing WSGI app:
+
+   ```python
+   import os
+   import sys
+
+   project_home = "/home/<username>/bm-shop-manager"
+   if project_home not in sys.path:
+       sys.path.insert(0, project_home)
+
+   os.environ["COOKIE_SECURE"] = "1"
+   os.environ["DATABASE_URL"] = (
+       "sqlite:////home/<username>/bm-shop-manager/instance/bm_shop.sqlite3"
+   )
+
+   from run import app as application
+   ```
+
+   The app creates its instance directory and a mode-restricted persistent session secret on first startup.
+4. Configure one daily scheduled task with the same database path and a private backup directory, for example:
+
+   ```sh
+   cd /home/<username>/bm-shop-manager && DATABASE_URL=sqlite:////home/<username>/bm-shop-manager/instance/bm_shop.sqlite3 BACKUP_DIR=/home/<username>/bm-shop-backups /home/<username>/.virtualenvs/bm-shop-manager/bin/flask --app run.py backup-db
+   ```
+
+   Replace `<username>` and the virtual-environment path with the actual account values. The command uses SQLite's online backup API, verifies the snapshot, protects backup file permissions, and retains the latest seven copies. Check the task's logs after its first run and test restoring a copy before using live shop records.
+5. Visit the site's HTTPS URL, immediately create the administrator in first-run setup, then verify sign-in, product/stock/sale flows and the next scheduled backup. Use the same HTTPS URL from other devices.
+
+The deployment publishes application code and an empty database only. Do not copy a local `instance/` folder, credentials, or shop records to the host unless separately approved. The free tier has usage/storage limits and no production SLA; if daily scheduled tasks or capacity are not available, automatic backups or reliable operation will require a paid plan or another host. To obtain off-site backup protection, first approve a separate storage provider and its access credentials.
 
 ## Backup, restore and financial corrections
 

@@ -1,7 +1,30 @@
+import os
+import sqlite3
+from pathlib import Path
+
+import click
+
 from shopmanager import create_app, db
+from shopmanager.backups import DEFAULT_RETENTION, create_sqlite_backup
 from shopmanager.models import Product, StockMovement, User
 
 app = create_app()
+
+
+@app.cli.command("backup-db")
+@click.option("--retention", default=DEFAULT_RETENTION, show_default=True, type=click.IntRange(min=1))
+def backup_db(retention):
+    """Create and verify a SQLite backup, pruning old application backups."""
+    if db.engine.dialect.name != "sqlite":
+        raise click.ClickException("Automated backup currently supports SQLite databases only.")
+    backup_directory = os.environ.get(
+        "BACKUP_DIR", str(Path(app.instance_path) / "backups")
+    )
+    try:
+        backup_path = create_sqlite_backup(db.engine.url.database, backup_directory, retention)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        raise click.ClickException(f"Backup failed: {error}") from error
+    click.echo(f"Verified backup created: {backup_path}")
 
 
 @app.cli.command("seed-demo")

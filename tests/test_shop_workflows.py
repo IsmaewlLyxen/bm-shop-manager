@@ -1,5 +1,7 @@
 from decimal import Decimal
 import io
+from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from werkzeug.datastructures import MultiDict
@@ -7,6 +9,7 @@ from werkzeug.datastructures import MultiDict
 from werkzeug.security import generate_password_hash
 
 from shopmanager import create_app, db
+from shopmanager.backups import create_sqlite_backup
 from shopmanager.models import AuditLog, Customer, Expense, Product, Purchase, Sale, StockMovement, User
 
 
@@ -216,3 +219,20 @@ class TestShopWorkflows(unittest.TestCase):
         assert signed_in.status_code == 302
         assert self.client.get("/dashboard").status_code == 200
         assert Product.query.filter_by(code="RICE-01").one()
+
+    def test_scheduled_backup_is_verified_and_retains_only_seven(self):
+        backup_dir = Path(self.temp_dir.name) / "scheduled-backups"
+        backup_dir.mkdir()
+        for day in range(1, 8):
+            (backup_dir / f"bm-shop-202001{day:02d}T000000Z.sqlite3").write_bytes(b"old")
+        (backup_dir / "keep-this-file.txt").write_text("unrelated", encoding="utf-8")
+
+        created = create_sqlite_backup(db.engine.url.database, backup_dir)
+
+        assert created.exists()
+        snapshots = list(backup_dir.glob("bm-shop-*.sqlite3"))
+        assert len(snapshots) == 7
+        assert (backup_dir / "keep-this-file.txt").exists()
+        with sqlite3.connect(created) as backup:
+            assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            assert backup.execute("SELECT COUNT(*) FROM product").fetchone()[0] == 1
