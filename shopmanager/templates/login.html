@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign in · BM Shop Manager{% endblock %}
+{% block auth_content %}
+<section class="auth-card">
+  <a class="brand auth-brand" href="/"><span class="brand-mark">BM</span><span>BM Shop Manager<small>Shop operations</small></span></a>
+  <div class="eyebrow">SECURE WORKSPACE</div>
+  <h1>Welcome back</h1>
+  <p class="muted">Sign in to manage your shop.</p>
+  <form method="post" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username<input name="username" autocomplete="username" required autofocus></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-primary btn-block">Sign in</button>
+  </form>
+  <div class="auth-note">Access is protected. Contact your administrator if you need an account.</div>
+</section>
+{% endblock %}

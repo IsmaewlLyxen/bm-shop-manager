@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Customers & credit · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">CUSTOMER ACCOUNTS</div><h1>Customers & credit</h1><p class="muted">Track customer balances and record payments received.</p></div></div>
+<section class="panel form-panel"><div class="panel-heading"><div><h2>Add customer</h2><p class="muted">Customer accounts can be selected at checkout for credit sales.</p></div></div>
+<form method="post" class="form-grid">
+ <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ <label>Name<input name="name" maxlength="160" required></label><label>Phone<input name="phone" maxlength="40"></label>
+ <div class="form-actions"><button class="btn btn-primary">Add customer</button></div>
+</form></section>
+<section class="panel"><div class="panel-heading"><div><h2>Customer balances</h2><p class="muted">Outstanding amount is credit sales less recorded payments.</p></div><a class="btn btn-outline btn-sm" href="{{ url_for('main.report_csv', type='credits') }}">Export balances</a></div>
+<div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Outstanding (PKR)</th><th>Record a payment</th></tr></thead><tbody>
+{% for c in customers %}<tr><td class="strong">{{ c.name }}</td><td>{{ c.phone or '—' }}</td><td class="{% if balances[c.id] > 0 %}text-red{% else %}text-green{% endif %}">{{ balances[c.id]|money }}</td>
+<td><form method="post" action="{{ url_for('main.customer_payment', customer_id=c.id) }}" class="payment-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="amount" type="number" min="0.01" step="0.01" placeholder="PKR" required><input name="note" placeholder="Note (optional)" maxlength="300"><button class="btn btn-quiet btn-sm">Record payment</button></form></td></tr>
+{% else %}<tr><td colspan="4" class="empty-state">No customers yet.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

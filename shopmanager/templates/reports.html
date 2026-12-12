@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Reports · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">BUSINESS PERFORMANCE</div><h1>Reports & analytics</h1><p class="muted">Sales, purchases, expenses and gross profit estimates.</p></div><div class="heading-actions"><a class="btn btn-outline" href="{{ url_for('main.report_pdf', type='sales') }}">Export sales PDF</a><a class="btn btn-outline" href="{{ url_for('main.report_excel', type='sales') }}">Export Excel</a><a class="btn btn-primary" href="{{ url_for('main.report_csv', type='sales') }}">Export sales CSV</a></div></div>
+<div class="period-tabs">
+ {% for key, label in [('day','Today'),('week','This week'),('month','This month'),('year','This year')] %}<a class="{% if period == key %}active{% endif %}" href="{{ url_for('main.reports', period=key) }}">{{ label }}</a>{% endfor %}
+</div>
+<div class="metric-grid">
+ <article class="metric-card compact"><div class="metric-label">Sales</div><div class="metric-value">{{ total_sales|money }}</div><div class="metric-caption">{{ sales|length }} sale(s)</div></article>
+ <article class="metric-card compact"><div class="metric-label">Purchases</div><div class="metric-value">{{ purchases|sum(attribute='total')|money }}</div><div class="metric-caption">{{ purchases|length }} purchase(s)</div></article>
+ <article class="metric-card compact"><div class="metric-label">Expenses</div><div class="metric-value">{{ total_expenses|money }}</div><div class="metric-caption">{{ expenses|length }} expense(s)</div></article>
+ <article class="metric-card compact"><div class="metric-label">Estimated profit</div><div class="metric-value">{{ profit|money }}</div><div class="metric-caption">Sales margin less expenses</div></article>
+</div>
+<div class="content-grid">
+<section class="panel"><div class="panel-heading"><div><h2>Sales</h2><p class="muted">Sales for selected period</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Date</th><th>Payment</th><th>Total</th><th>Paid</th><th></th></tr></thead><tbody>
+{% for s in sales %}<tr><td><a class="text-link" href="{{ url_for('main.receipt', sale_id=s.id) }}">#{{ s.id }}</a></td><td>{{ s.sold_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ s.payment_method }}</td><td>{{ s.total|money }}</td><td>{{ s.paid|money }}</td><td>{% if current_user.role == 'admin' %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.edit_sale', sale_id=s.id) }}">Correct</a><form method="post" action="{{ url_for('main.void_sale', sale_id=s.id) }}" class="inline" onsubmit="return confirm('Void this sale and restore its stock? The audit record will be retained.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-danger-quiet btn-sm">Void</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty-state">No sales for this period.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="panel"><div class="panel-heading"><div><h2>Purchases</h2><p class="muted">Supplier invoices</p></div><a class="btn btn-quiet btn-sm" href="{{ url_for('main.report_csv', type='purchases') }}">CSV</a></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Total</th><th></th></tr></thead><tbody>{% for p in purchases %}<tr><td>{{ p.purchased_at.strftime("%Y-%m-%d") }}</td><td>{{ p.supplier or '—' }}</td><td>{{ p.total|money }}</td><td>{% if current_user.role == 'admin' %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.edit_purchase', purchase_id=p.id) }}">Correct</a>{% endif %}</td></tr>{% else %}<tr><td colspan="4" class="empty-state">No purchases for this period.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+<section class="panel"><div class="panel-heading"><div><h2>More reports</h2><p class="muted">Export operational details and balances.</p></div></div>
+<div class="export-grid">
+ {% for key,label,description in [('products','Inventory valuation','Current product quantities and stock cost'),('product-sales','Product-wise sales','Quantity, revenue and estimated margin'),('stock','Stock movement ledger','All stock-in, out and adjustments'),('expenses','Expense report','Shop expenses and categories'),('credits','Customer credit','Outstanding customer balances')] %}
+ <div class="export-item"><div><strong>{{ label }}</strong><p class="muted small">{{ description }}</p></div><div class="export-actions"><a class="btn btn-quiet btn-sm" href="{{ url_for('main.report_csv', type=key) }}">CSV</a><a class="btn btn-quiet btn-sm" href="{{ url_for('main.report_excel', type=key) }}">Excel</a><a class="btn btn-quiet btn-sm" href="{{ url_for('main.report_pdf', type=key) }}">PDF</a></div></div>
+ {% endfor %}
+</div>
+</section>
+{% endblock %}

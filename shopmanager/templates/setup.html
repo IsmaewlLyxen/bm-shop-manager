@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}First-time setup · BM Shop Manager{% endblock %}
+{% block auth_content %}
+<section class="auth-card">
+  <a class="brand auth-brand" href="/"><span class="brand-mark">BM</span><span>BM Shop Manager<small>Shop operations</small></span></a>
+  <div class="eyebrow">WELCOME · FIRST-TIME SETUP</div>
+  <h1>Create your administrator</h1>
+  <p class="muted">Set up the first account. No default username or password is provided.</p>
+  <form method="post" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Administrator username<input name="username" minlength="3" maxlength="80" autocomplete="username" required autofocus></label>
+    <label>Password <span class="hint">12 characters minimum</span><input type="password" name="password" minlength="12" autocomplete="new-password" required></label>
+    <label>Confirm password<input type="password" name="confirm_password" minlength="12" autocomplete="new-password" required></label>
+    <button class="btn btn-primary btn-block">Create secure admin account</button>
+  </form>
+</section>
+{% endblock %}

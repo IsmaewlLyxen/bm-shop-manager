@@ -1,0 +1,9 @@
+<div class="line-row">
+  <select name="product_id" class="line-product" required>
+    <option value="">Select a product</option>
+    {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.selling_price if record_type == 'sale' else p.purchase_price }}" data-stock="{{ p.quantity }}" {% if selected_product == p.id %}selected{% endif %}>{{ p.name }} · {{ p.quantity }} {{ p.unit }}</option>{% endfor %}
+  </select>
+  <input name="quantity" type="number" min="0.001" step="0.001" value="{{ selected_quantity or '' }}" placeholder="Qty" required>
+  <input name="unit_price" type="number" min="0.01" step="0.01" value="{{ selected_price or '' }}" placeholder="Unit price" required>
+  <button type="button" class="remove-line" aria-label="Remove item" title="Remove item">×</button>
+</div>

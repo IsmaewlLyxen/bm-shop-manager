@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Correct {{ record_type }} · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ADMIN · RECORD CORRECTION</div><h1>Correct {{ record_type }} #{{ record.id }}</h1><p class="muted">A correction is audited and inventory is recalculated atomically. The original financial record is retained.</p></div></div>
+<section class="panel form-panel">
+<form method="post" id="transaction-form" class="form-stack">
+ <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ {% if record_type == 'purchase' %}<div class="form-grid"><label>Supplier<input name="supplier" value="{{ record.supplier }}"></label><label>Paid (PKR)<input name="paid" type="number" min="0" step="0.01" value="{{ record.paid }}"></label></div>
+ {% else %}<div class="form-grid"><label>Discount (PKR)<input name="discount" type="number" min="0" step="0.01" value="{{ record.discount }}"></label><label>Paid (PKR)<input name="paid" type="number" min="0" step="0.01" value="{{ record.paid }}"></label><label>Payment method<select name="payment_method">{% for method in payment_methods %}<option {% if method == record.payment_method %}selected{% endif %}>{{ method }}</option>{% endfor %}</select></label></div>{% endif %}
+ <div class="line-head"><span>PRODUCT</span><span>QTY</span><span>UNIT PRICE · PKR</span><span></span></div>
+ <div id="line-list">
+ {% set record_type = record_type %}
+ {% for line in record.lines %}{% set selected_product = line.product_id %}{% set selected_quantity = line.quantity %}{% set selected_price = line.unit_price %}{% include 'line_row.html' %}{% endfor %}
+ </div>
+ <button type="button" id="add-line" class="btn btn-quiet add-line">＋ Add another item</button>
+ <div class="form-actions"><button class="btn btn-primary">Save correction</button><a class="btn btn-quiet" href="{{ url_for('main.reports') }}">Cancel</a></div>
+</form></section>
+<template id="line-template">{% set record_type = record_type %}{% set selected_product = none %}{% set selected_quantity = '' %}{% set selected_price = '' %}{% include 'line_row.html' %}</template>
+{% endblock %}

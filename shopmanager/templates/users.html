@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Team accounts · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ADMINISTRATION</div><h1>Team accounts</h1><p class="muted">Create, manage and deactivate staff and admin accounts.</p></div></div>
+<section class="panel form-panel"><div class="panel-heading"><div><h2>Add account</h2><p class="muted">New passwords must be at least 12 characters.</p></div></div>
+<form method="post" class="form-grid"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ <label>Username<input name="username" minlength="3" maxlength="80" required></label>
+ <label>Temporary password<input name="password" type="password" minlength="12" autocomplete="new-password" required></label>
+ <label>Role<select name="role"><option value="staff">Staff</option><option value="admin">Admin</option></select></label>
+ <div class="form-actions"><button class="btn btn-primary">Create account</button></div>
+</form></section>
+<section class="panel"><div class="panel-heading"><div><h2>Accounts</h2><p class="muted">Inactive accounts cannot sign in.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td class="strong">{{ u.username }}{% if u.id == current_user.id %}<span class="table-sub">You</span>{% endif %}</td><td>{{ u.role|title }}</td><td>{{ u.created_at.strftime("%Y-%m-%d") }}</td><td>{% if u.active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-gray">Inactive</span>{% endif %}</td><td>{% if u.id != current_user.id %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.edit_user', user_id=u.id) }}">Edit</a><form method="post" action="{{ url_for('main.toggle_user', user_id=u.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-quiet btn-sm">{% if u.active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

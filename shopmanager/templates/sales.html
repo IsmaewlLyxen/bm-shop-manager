@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Point of sale · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">CHECKOUT</div><h1>Point of sale</h1><p class="muted">Build a bill, take payment and print a receipt.</p></div></div>
+<div class="pos-layout">
+<section class="panel pos-panel">
+ <div class="panel-heading"><div><h2>New sale</h2><p class="muted">Add products to this bill.</p></div><span class="pos-pill">POS</span></div>
+ <form method="post" id="transaction-form" class="form-stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="line-head"><span>PRODUCT</span><span>QTY</span><span>PRICE · PKR</span><span></span></div>
+  <div id="line-list">{% set record_type = 'sale' %}{% set selected_product = none %}{% set selected_quantity = '' %}{% set selected_price = '' %}{% include 'line_row.html' %}</div>
+  <button type="button" id="add-line" class="btn btn-quiet add-line">＋ Add another item</button>
+  <div class="form-grid pos-options">
+   <label>Discount (PKR)<input name="discount" type="number" min="0" step="0.01" value="0"></label>
+   <label>Payment method<select name="payment_method" id="payment-method">{% for method in payment_methods %}<option>{{ method }}</option>{% endfor %}</select></label>
+   <label>Customer <span class="hint">Required for credit</span><select name="customer_id"><option value="">Walk-in customer</option>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}{% if c.phone %} · {{ c.phone }}{% endif %}</option>{% endfor %}</select></label>
+   <label>Amount received (PKR)<input name="paid" type="number" min="0" step="0.01" placeholder="Defaults to total"></label>
+  </div>
+  <label class="check-label"><input type="checkbox" name="print_receipt" value="1"> Print receipt after saving</label>
+  <div class="form-actions"><button class="btn btn-primary btn-large">Save sale</button><a class="btn btn-quiet" href="{{ url_for('main.reports') }}">Sales history</a></div>
+ </form>
+</section>
+<section class="panel pos-side">
+ <h2>Quick guide</h2><p class="muted">Select products, enter quantities and review the bill before saving.</p>
+ <div class="pos-tip"><span>01</span><div><strong>Stock checks automatically</strong><p>Items cannot be sold if there is not enough stock.</p></div></div>
+ <div class="pos-tip"><span>02</span><div><strong>Credit requires a customer</strong><p>Customer balances include unpaid credit sales.</p></div></div>
+ <div class="pos-tip"><span>03</span><div><strong>Printable receipt</strong><p>Choose “Print receipt” to open a print-friendly copy.</p></div></div>
+ <div class="pos-summary"><span>Items on bill</span><strong id="line-count">1</strong><span>Subtotal</span><strong id="subtotal-preview">PKR 0.00</strong><span>Discount</span><strong id="discount-preview">PKR 0.00</strong><span class="summary-total">Final amount</span><strong class="summary-total" id="total-preview">PKR 0.00</strong></div>
+</section>
+</div>
+<section class="panel"><div class="panel-heading"><div><h2>Recent sales</h2><p class="muted">Most recent receipts</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Date</th><th>Payment</th><th>Items</th><th>Total</th><th>Paid</th></tr></thead><tbody>
+{% for s in recent %}<tr><td><a class="text-link" href="{{ url_for('main.receipt', sale_id=s.id) }}">#{{ s.id }}</a></td><td>{{ s.sold_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ s.payment_method }}</td><td>{{ s.lines|length }}</td><td class="strong">{{ s.total|money }}</td><td>{{ s.paid|money }}</td></tr>{% else %}<tr><td colspan="6" class="empty-state">No sales recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<template id="line-template">{% set record_type = 'sale' %}{% set selected_product = none %}{% set selected_quantity = '' %}{% set selected_price = '' %}{% include 'line_row.html' %}</template>
+{% endblock %}

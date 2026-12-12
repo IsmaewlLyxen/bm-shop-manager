@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Stock movements · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">INVENTORY</div><h1>Stock movements</h1><p class="muted">Receive deliveries, remove damaged goods and review the movement ledger.</p></div></div>
+<div class="content-grid">
+<section class="panel form-panel"><div class="panel-heading"><div><h2>Stock in</h2><p class="muted">Record delivery and supplier payment.</p></div><span class="step-badge">＋</span></div>
+<form method="post" action="{{ url_for('main.stock_in') }}" class="form-stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Product<select name="product_id" required>{% for p in products %}<option value="{{ p.id }}">{{ p.name }} · {{ p.quantity }} {{ p.unit }}</option>{% endfor %}</select></label>
+  <div class="form-grid"><label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label><label>Purchase price<input name="purchase_price" type="number" min="0" step="0.01" required></label>
+  <label>Paid to supplier<input name="paid" type="number" min="0" step="0.01" value="0"></label><label>Date<input name="date" type="datetime-local"></label></div>
+  <label>Supplier<input name="supplier" maxlength="160"></label><button class="btn btn-primary">Receive stock</button>
+</form></section>
+<section class="panel form-panel"><div class="panel-heading"><div><h2>Stock out</h2><p class="muted">Record damaged, expired or personal-use items.</p></div><span class="step-badge step-amber">−</span></div>
+<form method="post" action="{{ url_for('main.stock_out') }}" class="form-stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Product<select name="product_id" required>{% for p in products %}<option value="{{ p.id }}">{{ p.name }} · {{ p.quantity }} {{ p.unit }}</option>{% endfor %}</select></label>
+  <div class="form-grid"><label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label><label>Reason<select name="reason">{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select></label></div>
+  <button class="btn btn-outline">Record stock out</button>
+</form></section>
+</div>
+<section class="panel"><div class="panel-heading"><div><h2>Movement history</h2><p class="muted">Latest 100 recorded inventory changes</p></div><a class="btn btn-outline btn-sm" href="{{ url_for('main.report_csv', type='stock') }}">Export CSV</a></div>
+<div class="table-wrap"><table><thead><tr><th>Date & time</th><th>Product</th><th>Type</th><th>Quantity</th><th>Reason</th><th>Reference</th><th>By</th></tr></thead><tbody>
+{% for m in movements %}<tr><td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td class="strong">{{ m.product.name }}</td><td><span class="badge {% if m.quantity > 0 %}badge-green{% else %}badge-amber{% endif %}">{{ m.kind }}</span></td><td>{{ m.quantity }}</td><td>{{ m.reason }}</td><td>{{ m.reference or '—' }}</td><td>{{ m.user.username }}</td></tr>{% else %}<tr><td colspan="7" class="empty-state">No inventory movement recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

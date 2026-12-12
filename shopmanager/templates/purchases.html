@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Purchases · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">SUPPLIERS</div><h1>Purchase management</h1><p class="muted">Record supplier deliveries and track amounts paid.</p></div></div>
+<section class="panel form-panel">
+ <div class="panel-heading"><div><h2>Record purchase</h2><p class="muted">Add multiple products to a single supplier purchase.</p></div></div>
+ <form method="post" id="transaction-form" class="form-stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid"><label>Supplier<input name="supplier" maxlength="160"></label><label>Date<input name="date" type="datetime-local"></label><label>Paid to supplier (PKR)<input name="paid" type="number" min="0" step="0.01" value="0"></label><label>Note<input name="note" maxlength="300"></label></div>
+  <div class="line-head"><span>PRODUCT</span><span>QTY</span><span>UNIT COST · PKR</span><span></span></div>
+  <div id="line-list">{% set record_type = 'purchase' %}{% set selected_product = none %}{% set selected_quantity = '' %}{% set selected_price = '' %}{% include 'line_row.html' %}</div>
+  <button type="button" id="add-line" class="btn btn-quiet add-line">＋ Add another item</button>
+  <div class="form-actions"><button class="btn btn-primary">Save purchase & receive stock</button><a class="btn btn-quiet" href="{{ url_for('main.report_csv', type='purchases') }}">Export purchase report</a></div>
+ </form>
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Purchase history</h2><p class="muted">Latest 100 recorded purchases</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Purchase</th><th>Date</th><th>Supplier</th><th>Items</th><th>Total</th><th>Paid</th><th>Balance</th><th></th></tr></thead><tbody>
+{% for p in purchases %}<tr><td class="strong">#{{ p.id }}</td><td>{{ p.purchased_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ p.supplier or '—' }}</td><td>{{ p.lines|length }}</td><td>{{ p.total|money }}</td><td>{{ p.paid|money }}</td><td>{{ (p.total - p.paid)|money }}</td><td>{% if current_user.role == 'admin' %}<a class="btn btn-quiet btn-sm" href="{{ url_for('main.edit_purchase', purchase_id=p.id) }}">Correct</a>{% endif %}{% if p.total > p.paid %}<form method="post" action="{{ url_for('main.supplier_payment', purchase_id=p.id) }}" class="payment-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="amount" type="number" min="0.01" max="{{ p.total - p.paid }}" step="0.01" placeholder="Payment" required><button class="btn btn-quiet btn-sm">Pay supplier</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="8" class="empty-state">No purchases recorded.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<template id="line-template">{% set record_type = 'purchase' %}{% set selected_product = none %}{% set selected_quantity = '' %}{% set selected_price = '' %}{% include 'line_row.html' %}</template>
+{% endblock %}

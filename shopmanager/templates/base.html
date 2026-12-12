@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BM Shop Manager{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+{% if current_user %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}"><span class="brand-mark">BM</span><span>BM Shop Manager<small>Shop operations</small></span></a>
+  <div class="top-actions">
+    <span class="user-chip">{{ current_user.username }} · {{ current_user.role|title }}</span>
+    <button class="btn btn-quiet btn-sm" type="button" id="language-toggle" aria-label="Change language">اردو</button>
+    <a class="btn btn-quiet btn-sm" href="{{ url_for('main.account') }}">Account</a>
+    <form method="post" action="{{ url_for('main.logout') }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm">Log out</button>
+    </form>
+  </div>
+</header>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="nav-label">WORKSPACE</div>
+    <a class="nav-link" href="{{ url_for('main.dashboard') }}"><span>◫</span>Dashboard</a>
+    <a class="nav-link" href="{{ url_for('main.sales') }}"><span>▣</span>Point of sale</a>
+    <a class="nav-link" href="{{ url_for('main.products') }}"><span>◈</span>Products</a>
+    <a class="nav-link" href="{{ url_for('main.stock') }}"><span>⇅</span>Stock movements</a>
+    <a class="nav-link" href="{{ url_for('main.purchases') }}"><span>▤</span>Purchases</a>
+    <a class="nav-link" href="{{ url_for('main.expenses') }}"><span>↗</span>Expenses</a>
+    <a class="nav-link" href="{{ url_for('main.customers') }}"><span>◎</span>Customers & credit</a>
+    <a class="nav-link" href="{{ url_for('main.reports') }}"><span>▥</span>Reports</a>
+    {% if current_user.role == 'admin' %}
+    <div class="nav-label nav-label-spaced">ADMINISTRATION</div>
+    <a class="nav-link" href="{{ url_for('main.users') }}"><span>♙</span>Team accounts</a>
+    <a class="nav-link" href="{{ url_for('main.history') }}"><span>◷</span>Change history</a>
+    <a class="nav-link" href="{{ url_for('main.dashboard') }}#backup"><span>⤓</span>Backup & restore</a>
+    {% endif %}
+    <div class="sidebar-foot">PKR · Pakistan Rupee</div>
+  </aside>
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    <footer class="footer">BM Shop Manager <span>·</span> Your shop, in control</footer>
+  </main>
+</div>
+{% else %}
+<main class="auth-wrap">
+  <button class="btn btn-quiet btn-sm auth-language" type="button" id="language-toggle">اردو</button>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block auth_content %}{% endblock %}
+</main>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

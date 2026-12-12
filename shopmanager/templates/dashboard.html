@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">OVERVIEW · {{ today }}</div><h1>Good day, {{ current_user.username }}</h1><p class="muted">Here is your shop at a glance.</p></div>
+  <a class="btn btn-primary" href="{{ url_for('main.sales') }}">＋ New sale</a>
+</div>
+<div class="metric-grid">
+  <article class="metric-card"><div class="metric-label">Today's sales</div><div class="metric-value">{{ sales_total|money }}</div><div class="metric-caption">{{ sales|length }} transactions</div><span class="metric-icon green-icon">↗</span></article>
+  <article class="metric-card"><div class="metric-label">Today's purchases</div><div class="metric-value">{{ purchases_total|money }}</div><div class="metric-caption">{{ purchases|length }} purchase records</div><span class="metric-icon blue-icon">⇩</span></article>
+  <article class="metric-card"><div class="metric-label">Estimated profit today</div><div class="metric-value">{{ profit|money }}</div><div class="metric-caption">Gross margin less today's expenses</div><span class="metric-icon amber-icon">◈</span></article>
+  <article class="metric-card"><div class="metric-label">Cash received today</div><div class="metric-value">{{ cash_received|money }}</div><div class="metric-caption">Recorded customer payments</div><span class="metric-icon violet-icon">₨</span></article>
+</div>
+<div class="metric-grid metric-grid-secondary">
+  <article class="metric-card compact"><div class="metric-label">Inventory items</div><div class="metric-value">{{ products|length }}</div><div class="metric-caption">Active products</div></article>
+  <article class="metric-card compact"><div class="metric-label">Stock value</div><div class="metric-value">{{ stock_value|money }}</div><div class="metric-caption">At purchase cost</div></article>
+  <article class="metric-card compact"><div class="metric-label">Low stock</div><div class="metric-value">{{ low_stock|length }}</div><div class="metric-caption">At or below minimum</div></article>
+  <article class="metric-card compact"><div class="metric-label">Out of stock</div><div class="metric-value">{{ out_of_stock|length }}</div><div class="metric-caption">Needs replenishment</div></article>
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Expiry watch</h2><p class="muted">Products expiring within the next 30 days</p></div></div>
+  {% if expiring %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Expiry date</th><th>Stock</th></tr></thead><tbody>
+  {% for p in expiring %}<tr><td class="strong">{{ p.name }}</td><td><span class="badge badge-amber">{{ p.expiry_date }}</span></td><td>{{ p.quantity }} {{ p.unit }}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state">No products approaching expiry.</div>{% endif %}
+</section>
+<div class="content-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Stock alerts</h2><p class="muted">Products that need attention</p></div><a class="text-link" href="{{ url_for('main.stock') }}">Manage stock →</a></div>
+    {% if low_stock %}<div class="table-wrap"><table><thead><tr><th>Product</th><th>Available</th><th>Minimum</th><th>Status</th></tr></thead><tbody>
+      {% for p in low_stock[:8] %}<tr><td class="strong">{{ p.name }}</td><td>{{ p.quantity }} {{ p.unit }}</td><td>{{ p.min_stock }} {{ p.unit }}</td><td>{% if p.quantity <= 0 %}<span class="badge badge-red">Out of stock</span>{% else %}<span class="badge badge-amber">Low stock</span>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><span class="empty-mark">✓</span><strong>All stocked up</strong><span>No products are below their minimum level.</span></div>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Monthly sales</h2><p class="muted">Daily revenue this month · PKR</p></div><a class="text-link" href="{{ url_for('main.reports') }}">View reports →</a></div>
+    {% set max_sales = monthly|map(attribute=1)|max if monthly else 1 %}
+    <div class="bar-chart">
+      {% for day, amount in monthly %}
+      <div class="bar-column" title="{{ day }} · PKR {{ amount }}"><div class="bar-value" style="height: {{ (amount / max_sales * 100)|round|int }}%"></div><span>{{ day[-2:] }}</span></div>
+      {% else %}<div class="empty-state">No sales recorded this month.</div>{% endfor %}
+    </div><div class="chart-caption">Day of month</div>
+  </section>
+</div>
+<div class="content-grid">
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Recent sales</h2><p class="muted">Today's receipts</p></div><a class="text-link" href="{{ url_for('main.sales') }}">New sale →</a></div>
+    {% if sales %}<div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Time</th><th>Payment</th><th class="right">Total</th></tr></thead><tbody>
+    {% for s in sales[-6:]|reverse %}<tr><td><a class="text-link" href="{{ url_for('main.receipt', sale_id=s.id) }}">#{{ s.id }}</a></td><td>{{ s.sold_at.strftime("%H:%M") }}</td><td>{{ s.payment_method }}</td><td class="right strong">{{ s.total|money }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state">No sales yet today.</div>{% endif %}
+  </section>
+  <section class="panel" id="backup">
+    <div class="panel-heading"><div><h2>Expenses today</h2><p class="muted">Operating costs</p></div><a class="text-link" href="{{ url_for('main.expenses') }}">Manage →</a></div>
+    <div class="big-inline">{{ expenses_total|money }}</div><div class="muted small">Today's recorded expenses</div>
+    {% if current_user.role == 'admin' %}
+    <div class="backup-box"><div><strong>Database backup</strong><p class="muted small">Download a copy or restore a previous backup.</p></div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('main.backup') }}">Download backup</a>
+      <form method="post" action="{{ url_for('main.restore') }}" enctype="multipart/form-data" class="restore-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="file" name="backup_file" accept=".sqlite3,.db" required>
+        <button class="btn btn-quiet btn-sm" onclick="return confirm('Restore will replace the current database. Continue?')">Restore</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Receipt #{{ sale.id }} · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading no-print"><div><div class="eyebrow">COMPLETED SALE</div><h1>Receipt #{{ sale.id }}</h1><p class="muted">{{ sale.sold_at.strftime("%d %B %Y · %I:%M %p") }}</p></div><div class="heading-actions"><button class="btn btn-primary" onclick="window.print()">Print receipt</button><a class="btn btn-quiet" href="{{ url_for('main.sales') }}">Back to sales</a></div></div>
+<article class="receipt">
+ <div class="receipt-brand"><span class="brand-mark">BM</span><div><h1>BM Shop Manager</h1><p>Sales receipt</p></div></div>
+ <div class="receipt-meta"><span>Receipt <strong>#{{ sale.id }}</strong></span><span>{{ sale.sold_at.strftime("%d %b %Y, %I:%M %p") }}</span></div>
+ <table><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th class="right">Amount</th></tr></thead><tbody>
+ {% for line in sale.lines %}<tr><td>{{ line.product.name }}</td><td>{{ line.quantity }}</td><td>{{ line.unit_price|money }}</td><td class="right">{{ (line.quantity * line.unit_price)|money }}</td></tr>{% endfor %}
+ </tbody></table>
+ <div class="receipt-totals"><div><span>Subtotal</span><strong>{{ sale.subtotal|money }}</strong></div><div><span>Discount</span><strong>− {{ sale.discount|money }}</strong></div><div class="receipt-final"><span>Total</span><strong>{{ sale.total|money }}</strong></div><div><span>Payment · {{ sale.payment_method }}</span><strong>{{ sale.paid|money }}</strong></div></div>
+ <div class="receipt-thanks">Thank you for shopping with us!</div>
+</article>
+{% endblock %}

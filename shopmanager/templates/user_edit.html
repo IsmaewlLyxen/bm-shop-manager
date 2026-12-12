@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Edit user · BM Shop Manager{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow"><a class="text-link" href="{{ url_for('main.users') }}">TEAM ACCOUNTS</a> / EDIT</div><h1>Edit {{ user.username }}</h1><p class="muted">Set a new username, role or reset the account password.</p></div></div>
+<section class="panel form-panel narrow-panel"><form method="post" class="form-stack">
+ <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ <label>Username<input name="username" value="{{ user.username }}" minlength="3" maxlength="80" required></label>
+ <label>Role<select name="role"><option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option><option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option></select></label>
+ <label>Reset password <span class="hint">Leave blank to keep current password; at least 12 characters if set.</span><input name="password" type="password" minlength="12" autocomplete="new-password"></label>
+ <div class="form-actions"><button class="btn btn-primary">Save account</button><a class="btn btn-quiet" href="{{ url_for('main.users') }}">Cancel</a></div>
+</form></section>
+{% endblock %}
